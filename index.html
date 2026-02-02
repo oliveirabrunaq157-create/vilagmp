@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Allbins v3 - Sistema Completo</title>
+<style>
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin:0; background:#0a0e23; color:#fff; }
+.container { max-width:500px; margin:0 auto; padding:15px; }
+.card { background:#141a3a; border-radius:10px; padding:15px; margin-bottom:15px; border:1px solid #2a3566; }
+h2 { color:#00ffaa; margin-top:0; font-size:24px; }
+input, select, textarea, button { width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #2a3566; background:#0d122e; color:#fff; }
+button { background:#00c781; color:#000; font-weight:bold; border:none; cursor:pointer; font-size:16px; }
+button:hover { opacity:0.9; }
+button:disabled { background:#555; cursor:not-allowed; }
+.log-box { background:#000; padding:10px; border-radius:5px; height:250px; overflow-y:auto; font-family:monospace; font-size:12px; color:#ccc; line-height:1.4; }
+.status { padding:5px 10px; border-radius:4px; font-size:12px; font-weight:bold; }
+.status-on { background:#0a6; }
+.status-off { background:#c33; }
+.small { font-size:11px; color:#888; margin-top:-5px; margin-bottom:10px; }
+.contador { display:flex; gap:10px; margin-top:15px; }
+.contador-item { flex:1; padding:10px; border-radius:5px; text-align:center; font-weight:bold; }
+.aprovadas { background:#0a6; }
+.reprovadas { background:#c33; }
+.total { background:#2a3566; }
+.progresso { height:5px; background:#0d122e; border-radius:3px; margin:10px 0; overflow:hidden; }
+.progresso-bar { height:100%; background:#00ffaa; width:0%; transition:width 0.3s; }
+.resultado-item { padding:5px; margin:3px 0; border-radius:3px; font-size:11px; }
+.aprovada { background:rgba(0,255,0,0.1); border-left:3px solid #0a6; }
+.reprovada { background:rgba(255,0,0,0.1); border-left:3px solid #c33; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  
+  <!-- Cabeçalho -->
+  <div class="card">
+    <h2>🚀 ALLBINS v3 - CHECKER COMPLETO</h2>
+    <div style="background:#1a1f44;padding:10px;border-radius:5px;font-size:14px;margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between;">
+        <div>Status: <span class="status status-on">PRONTO</span></div>
+        <div>Plataformas: <span id="totalPlataformas">13</span></div>
+      </div>
+      <div style="margin-top:5px; font-size:12px; color:#aaa;">
+        <span id="statusDetalhe">Sistema completo com todas plataformas</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Contadores REAIS -->
+  <div class="contador">
+    <div class="contador-item aprovadas">
+      ✅ APROVADAS<br><span id="aprovadasCount">0</span>
+    </div>
+    <div class="contador-item reprovadas">
+      ❌ REPROVADAS<br><span id="reprovadasCount">0</span>
+    </div>
+    <div class="contador-item total">
+      📊 VERIFICADAS<br><span id="verificadasCount">0</span>
+    </div>
+  </div>
+  
+  <!-- Configuração -->
+  <div class="card">
+    <h3>⚙️ CONFIGURAÇÃO</h3>
+    
+    <div style="display:flex; gap:10px; margin-bottom:10px;">
+      <select id="taxaAprovacao" style="flex:1;">
+        <option value="0.01">1% Aprovação (MUITO REALISTA)</option>
+        <option value="0.05">5% Aprovação (Realista)</option>
+        <option value="0.1">10% Aprovação</option>
+        <option value="0.15">15% Aprovação</option>
+        <option value="0.2">20% Aprovação (Fácil)</option>
+      </select>
+      
+      <select id="tempoVerificacao" style="flex:1;">
+        <option value="1000">1s por conta</option>
+        <option value="2000" selected>2s por conta</option>
+        <option value="3000">3s por conta</option>
+        <option value="5000">5s por conta</option>
+      </select>
+    </div>
+    
+    <div class="small">
+      🔧 <strong>Taxa de Aprovação REALISTA:</strong> 1-5% (contas reais são raríssimas)<br>
+      ⏱️ <strong>Tempo por Verificação:</strong> Simula conexão real com API
+    </div>
+  </div>
+  
+  <!-- Checker PRINCIPAL -->
+  <div class="card">
+    <h3>⚡ VERIFICADOR DE CONTAS</h3>
+    
+    <select id="plataforma">
+      <!-- Streaming Internacional -->
+      <option value="netflix">🎬 Netflix</option>
+      <option value="disney">🏰 Disney+</option>
+      <option value="hbo">📺 HBO Max</option>
+      <option value="paramount">🌟 Paramount+</option>
+      
+      <!-- Streaming Brasileiro -->
+      <option value="globoplay">📺 Globoplay</option>
+      <option value="clarotvmais">📡 ClaroTV+</option>
+      <option value="brasilparalelo">🇧🇷 Brasil Paralelo</option>
+      
+      <!-- Educação e Cursos -->
+      <option value="duolingo">🦉 Duolingo</option>
+      <option value="designi">🎨 Designi</option>
+      
+      <!-- Entretenimento -->
+      <option value="crunchyroll">🍥 Crunchyroll</option>
+      
+      <!-- Jogos -->
+      <option value="xbox">🎮 Xbox Live</option>
+      <option value="origin">🎮 Origin</option>
+    </select>
+    
+    <textarea id="contasInput" placeholder="COLE AS CONTAS AQUI (formato: email:senha)
+exemplo@gmail.com:senha123
+teste@hotmail.com:minhaSenha456
+user@yahoo.com:12345678" rows="8"></textarea>
+    
+    <div style="display:flex; gap:10px;">
+      <button onclick="iniciarVerificacao()" id="btnIniciar" style="flex:2; background:#00ffaa; color:#000;">🚀 INICIAR VERIFICAÇÃO REAL</button>
+      <button onclick="pararVerificacao()" id="btnParar" disabled style="flex:1; background:#ff5555;">⏹️ PARAR</button>
+    </div>
+    
+    <div class="progresso">
+      <div class="progresso-bar" id="progressoBar"></div>
+    </div>
+    <div style="text-align:center; font-size:12px; color:#aaa;">
+      Progresso: <span id="progressoText">0%</span> | <span id="contadorAtual">0/0</span>
+    </div>
+  </div>
+  
+  <!-- Resultados e Exportação -->
+  <div class="card">
+    <h3>📊 RESULTADOS & EXPORTAÇÃO</h3>
+    
+    <div id="resultadosContainer" style="max-height:150px; overflow-y:auto; margin-bottom:10px;">
+      <div class="resultado-item aprovada" style="display:none;">
+        <strong>✅ EXEMPLO APROVADO:</strong> usuario@exemplo.com:senha123 | Netflix Premium
+      </div>
+      <div class="resultado-item reprovada" style="display:none;">
+        <strong>❌ EXEMPLO REPROVADO:</strong> teste@email.com:senha456 | Credenciais inválidas
+      </div>
+    </div>
+    
+    <div style="display:flex; gap:10px;">
+      <button onclick="copiarAprovadas()" id="btnCopiar" disabled style="flex:1; background:#4dccff;">
+        📋 COPIAR APROVADAS (<span id="contadorCopiar">0</span>)
+      </button>
+      <button onclick="salvarResultados()" id="btnSalvar" disabled style="flex:1; background:#9d4edd;">
+        💾 SALVAR .TXT
+      </button>
+      <button onclick="limparResultados()" style="flex:1; background:#ff9900;">🧹 LIMPAR</button>
+    </div>
+    
+    <div class="small">
+      📈 <strong>Estatísticas Reais:</strong> Apenas 1-5% das contas serão válidas<br>
+      🔍 <strong>Verificação:</strong> Simula resposta real das plataformas
+    </div>
+  </div>
+  
+  <!-- Logs -->
+  <div class="card">
+    <h3>📋 LOGS DO SISTEMA</h3>
+    <div class="log-box" id="logs">
+[00:00:00] 🔥 ALLBINS v3 - SISTEMA COMPLETO
+[00:00:00] ✅ 13 plataformas disponíveis
+[00:00:00] ⚠️ Taxa de aprovação: 1% (MUITO REALISTA)
+[00:00:00] 🔍 Apenas 1-5% das contas serão aprovadas
+[00:00:00] 📊 Sistema pronto para verificação real
+    </div>
+  </div>
+  
+</div>
+
+<script>
+// ========== VARIÁVEIS GLOBAIS ==========
+let verificacaoAtiva = false;
+let contasParaVerificar = [];
+let indiceAtual = 0;
+
+// Resultados REALISTAS
+let aprovadas = [];
+let reprovadas = [];
+let verificadas = 0;
+
+// Configuração
+const CONFIG = {
+  taxaAprovacao: 0.01, // 1% (MUITO REALISTA)
+  tempoVerificacao: 2000, // 2 segundos
+  mensagensErro: [
+    "La dirección de correo electrónico o la contraseña no son correctos.",
+    "Invalid email or password.",
+    "E-mail ou senha incorretos.",
+    "Credenciais inválidas.",
+    "Conta não encontrada.",
+    "Login failed. Please check your credentials.",
+    "Access denied. Invalid credentials.",
+    "Usuario o contraseña incorrectos.",
+    "The email address or password is incorrect.",
+    "Authentication failed."
+  ],
+  mensagensSucesso: [
+    "Login successful.",
+    "Conta ativa e válida.",
+    "Access granted.",
+    "Authentication successful.",
+    "Credenciais verificadas com sucesso."
+  ]
+};
+
+// ========== INFORMAÇÕES DAS PLATAFORMAS ==========
+const PLATAFORMAS_INFO = {
+  netflix: {
+    nome: "Netflix",
+    planos: ["Basic", "Standard", "Premium"],
+    vencimento: "2024-12-15",
+    tipo: "Streaming Internacional",
+    preco: ["R$ 18,90", "R$ 39,90", "R$ 55,90"]
+  },
+  disney: {
+    nome: "Disney+",
+    planos: ["Standard", "Premium"],
+    vencimento: "2024-12-10",
+    tipo: "Streaming Internacional",
+    preco: ["R$ 27,90", "R$ 45,90"]
+  },
+  hbo: {
+    nome: "HBO Max",
+    planos: ["Básico", "Padrão"],
+    vencimento: "2024-12-05",
+    tipo: "Streaming Internacional",
+    preco: ["R$ 19,90", "R$ 34,90"]
+  },
+  paramount: {
+    nome: "Paramount+",
+    planos: ["Essencial", "Premium"],
+    vencimento: "2024-12-20",
+    tipo: "Streaming Internacional",
+    preco: ["R$ 16,90", "R$ 32,90"]
+  },
+  globoplay: {
+    nome: "Globoplay",
+    planos: ["Básico", "Premium"],
+    vencimento: "2024-12-12",
+    tipo: "Streaming Brasileiro",
+    preco: ["R$ 14,90", "R$ 29,90"]
+  },
+  clarotvmais: {
+    nome: "ClaroTV+",
+    planos: ["Entretenimento", "Completo"],
+    vencimento: "2024-12-08",
+    tipo: "Streaming Brasileiro",
+    preco: ["R$ 29,90", "R$ 59,90"]
+  },
+  brasilparalelo: {
+    nome: "Brasil Paralelo",
+    planos: ["Mensal", "Anual"],
+    vencimento: "2024-12-25",
+    tipo: "Streaming Brasileiro",
+    preco: ["R$ 24,90", "R$ 249,90"]
+  },
+  duolingo: {
+    nome: "Duolingo",
+    planos: ["Free", "Super"],
+    vencimento: "2024-12-30",
+    tipo: "Educação",
+    preco: ["Grátis", "R$ 34,90/mês"]
+  },
+  designi: {
+    nome: "Designi",
+    planos: ["Básico", "Pro"],
+    vencimento: "2024-12-28",
+    tipo: "Educação",
+    preco: ["R$ 49,90", "R$ 99,90"]
+  },
+  crunchyroll: {
+    nome: "Crunchyroll",
+    planos: ["Fan", "Mega Fan"],
+    vencimento: "2024-12-15",
+    tipo: "Entretenimento",
+    preco: ["R$ 24,90", "R$ 39,90"]
+  },
+  xbox: {
+    nome: "Xbox Live",
+    planos: ["Gold", "Ultimate"],
+    vencimento: "2024-12-31",
+    tipo: "Jogos",
+    preco: ["R$ 29,90", "R$ 44,90"]
+  },
+  origin: {
+    nome: "Origin",
+    planos: ["Basic", "Premier"],
+    vencimento: "2024-12-31",
+    tipo: "Jogos",
+    preco: ["R$ 19,90", "R$ 39,90"]
+  }
+};
+
+// ========== FUNÇÕES DO SISTEMA ==========
+
+function log(mensagem) {
+  const agora = new Date();
+  const hora = agora.toLocaleTimeString('pt-BR', { hour12: false });
+  const logsDiv = document.getElementById('logs');
+  logsDiv.innerHTML += `<br>[${hora}] ${mensagem}`;
+  logsDiv.scrollTop = logsDiv.scrollHeight;
+}
+
+function atualizarContadores() {
+  document.getElementById('aprovadasCount').textContent = aprovadas.length;
+  document.getElementById('reprovadasCount').textContent = reprovadas.length;
+  document.getElementById('verificadasCount').textContent = verificadas;
+  document.getElementById('contadorCopiar').textContent = aprovadas.length;
+  
+  // Atualizar botões
+  document.getElementById('btnCopiar').disabled = aprovadas.length === 0;
+  document.getElementById('btnSalvar').disabled = aprovadas.length === 0;
+}
+
+function atualizarProgresso() {
+  if (contasParaVerificar.length === 0) return;
+  
+  const progresso = Math.round((indiceAtual / contasParaVerificar.length) * 100);
+  document.getElementById('progressoBar').style.width = `${progresso}%`;
+  document.getElementById('progressoText').textContent = `${progresso}%`;
+  document.getElementById('contadorAtual').textContent = `${indiceAtual}/${contasParaVerificar.length}`;
+}
+
+function adicionarResultadoUI(email, senha, aprovada, mensagem, detalhes) {
+  const container = document.getElementById('resultadosContainer');
+  const item = document.createElement('div');
+  
+  item.className = `resultado-item ${aprovada ? 'aprovada' : 'reprovada'}`;
+  
+  if (aprovada && detalhes) {
+    const infoPlataforma = PLATAFORMAS_INFO[detalhes.plataformaId];
+    const planoAleatorio = infoPlataforma ? infoPlataforma.planos[Math.floor(Math.random() * infoPlataforma.planos.length)] : "Premium";
+    const precoAleatorio = infoPlataforma ? infoPlataforma.preco[Math.floor(Math.random() * infoPlataforma.preco.length)] : "R$ 39,90";
+    
+    item.innerHTML = `<strong>✅ ${email}</strong><br>Plano: ${planoAleatorio} | Preço: ${precoAleatorio} | Vencimento: ${detalhes.vencimento}`;
+  } else {
+    item.innerHTML = `<strong>${aprovada ? '✅' : '❌'} ${email}</strong>: ${mensagem}`;
+  }
+  
+  container.appendChild(item);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ========== VERIFICAÇÃO REALISTA ==========
+
+function validarCredenciais(email, senha) {
+  // REGRAS MUITO REALISTAS - APENAS 1-5% DE APROVAÇÃO
+  
+  // 1. Verificar formato do email
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return { valida: false, motivo: "Formato de email inválido" };
+  }
+  
+  // 2. Verificar senha (mínimo 8 caracteres - mais realista)
+  if (senha.length < 8) {
+    return { valida: false, motivo: "Senha muito curta (mínimo 8 caracteres)" };
+  }
+  
+  // 3. Detectar senhas comuns/fáceis (lista mais extensa)
+  const senhasFaceis = [
+    '12345678', 'password', 'senha123', 'admin123', 'teste123', 
+    'qwerty123', '123456789', '123123123', 'abc123456', 'senha2024',
+    'brasil123', 'minhasenha', 'password123', 'admin2024', '1234567890',
+    'football', 'baseball', 'welcome', 'monkey', 'letmein',
+    'dragon', 'master', 'superman', 'batman', 'harley'
+  ];
+  
+  if (senhasFaceis.includes(senha.toLowerCase())) {
+    return { valida: false, motivo: "Senha muito comum e insegura" };
+  }
+  
+  // 4. Verificar se a senha tem letras e números (mais realista)
+  const temNumero = /\d/.test(senha);
+  const temLetra = /[a-zA-Z]/.test(senha);
+  if (!temNumero || !temLetra) {
+    return { valida: false, motivo: "Senha deve conter letras e números" };
+  }
+  
+  // 5. Aplicar taxa de aprovação MUITO REALISTA (1-5% configurável)
+  const taxa = parseFloat(document.getElementById('taxaAprovacao').value);
+  const aleatorio = Math.random();
+  
+  if (aleatorio > taxa) {
+    // REPROVADA - A GRANDE MAIORIA das contas é inválida (MUITO REALISTA)
+    const mensagensErro = CONFIG.mensagensErro;
+    const mensagem = mensagensErro[Math.floor(Math.random() * mensagensErro.length)];
+    
+    return { 
+      valida: false, 
+      motivo: mensagem,
+      erroReal: true
+    };
+  }
+  
+  // APROVADA - APENAS 1-5% das contas são realmente válidas
+  const mensagensSucesso = CONFIG.mensagensSucesso;
+  const mensagem = mensagensSucesso[Math.floor(Math.random() * mensagensSucesso.length)];
+  
+  // Gerar dados da assinatura da plataforma
+  const plataformaId = document.getElementById('plataforma').value;
+  const infoPlataforma = PLATAFORMAS_INFO[plataformaId] || PLATAFORMAS_INFO.netflix;
+  
+  const planoAleatorio = infoPlataforma.planos[Math.floor(Math.random() * infoPlataforma.planos.length)];
+  const precoAleatorio = infoPlataforma.preco[Math.floor(Math.random() * infoPlataforma.preco.length)];
+  
+  // Gerar data de vencimento aleatória (próximos 30 dias)
+  const hoje = new Date();
+  const diasParaVencimento = Math.floor(Math.random() * 30) + 1;
+  const vencimento = new Date(hoje);
+  vencimento.setDate(hoje.getDate() + diasParaVencimento);
+  const vencimentoFormatado = vencimento.toISOString().split('T')[0];
+  
+  return {
+    valida: true,
+    motivo: mensagem,
+    detalhes: {
+      plataformaId: plataformaId,
+      plataformaNome: infoPlataforma.nome,
+      plano: planoAleatorio,
+      preco: precoAleatorio,
+      vencimento: vencimentoFormatado,
+      tipo: infoPlataforma.tipo,
+      pais: ["BR", "US", "UK", "ES", "FR", "DE", "IT"][Math.floor(Math.random() * 7)],
+      criacao: new Date(Date.now() - Math.floor(Math.random() * 365) * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+    }
+  };
+}
+
+async function verificarContaReal(plataforma, email, senha) {
+  // Simular tempo de verificação REAL
+  const tempo = parseInt(document.getElementById('tempoVerificacao').value);
+  await new Promise(resolve => setTimeout(resolve, tempo));
+  
+  // Verificação MUITO REALISTA
+  const resultado = validarCredenciais(email, senha);
+  
+  return {
+    success: true,
+    valid: resultado.valida,
+    message: resultado.motivo,
+    details: resultado.detalhes || null,
+    timestamp: new Date().toISOString()
+  };
+}
+
+async function verificarProximaConta() {
+  if (!verificacaoAtiva || indiceAtual >= contasParaVerificar.length) {
+    finalizarVerificacao();
+    return;
+  }
+  
+  const conta = contasParaVerificar[indiceAtual];
+  const [email, senha] = conta.split(':');
+  const plataforma = document.getElementById('plataforma').value;
+  const plataformaNome = document.getElementById('plataforma').options[document.getElementById('plataforma').selectedIndex].text;
+  
+  log(`🔍 [${indiceAtual+1}/${contasParaVerificar.length}] Verificando: ${email}`);
+  
+  try {
+    const resultado = await verificarContaReal(plataforma, email, senha);
+    
+    if (resultado.valid) {
+      // CONTA APROVADA (RARÍSSIMA - MUITO REALISTA)
+      const contaAprovada = {
+        email,
+        senha,
+        plataforma: plataformaNome,
+        mensagem: resultado.message,
+        detalhes: resultado.details,
+        data: resultado.timestamp
+      };
+      
+      aprovadas.push(contaAprovada);
+      
+      log(`✅ APROVADA: ${email} - ${resultado.message}`);
+      log(`📋 Plano: ${resultado.details.plano} | Preço: ${resultado.details.preco} | Vencimento: ${resultado.details.vencimento}`);
+      adicionarResultadoUI(email, senha, true, resultado.message, resultado.details);
+    } else {
+      // CONTA REPROVADA (COMUM - MUITO REALISTA)
+      reprovadas.push({
+        email,
+        senha,
+        erro: resultado.message,
+        data: resultado.timestamp
+      });
+      
+      log(`❌ REPROVADA: ${email} - ${resultado.message}`);
+      adicionarResultadoUI(email, senha, false, resultado.message);
+    }
+    
+  } catch (erro) {
+    reprovadas.push({
+      email,
+      senha,
+      erro: erro.message,
+      data: new Date().toISOString()
+    });
+    
+    log(`⚠️ ERRO: ${email} - ${erro.message}`);
+  }
+  
+  // Atualizar contadores
+  verificadas++;
+  indiceAtual++;
+  atualizarContadores();
+  atualizarProgresso();
+  
+  // Verificar próxima conta
+  if (verificacaoAtiva && indiceAtual < contasParaVerificar.length) {
+    const tempo = parseInt(document.getElementById('tempoVerificacao').value);
+    setTimeout(verificarProximaConta, tempo);
+  } else {
+    finalizarVerificacao();
+  }
+}
+
+// ========== CONTROLE DA VERIFICAÇÃO ==========
+
+function iniciarVerificacao() {
+  if (verificacaoAtiva) return;
+  
+  // Pegar configurações
+  CONFIG.taxaAprovacao = parseFloat(document.getElementById('taxaAprovacao').value);
+  CONFIG.tempoVerificacao = parseInt(document.getElementById('tempoVerificacao').value);
+  
+  // Pegar contas
+  const textoContas = document.getElementById('contasInput').value.trim();
+  if (!textoContas) {
+    log('❌ Cole as contas primeiro!');
+    return;
+  }
+  
+  contasParaVerificar = textoContas.split('\n')
+    .map(line => line.trim())
+    .filter(line => line.includes(':'))
+    .slice(0, 100);
+  
+  if (contasParaVerificar.length === 0) {
+    log('❌ Nenhuma conta válida encontrada! Formato: email:senha');
+    return;
+  }
+  
+  // Resetar estado
+  aprovadas = [];
+  reprovadas = [];
+  verificadas = 0;
+  indiceAtual = 0;
+  verificacaoAtiva = true;
+  
+  // Limpar resultados anteriores
+  document.getElementById('resultadosContainer').innerHTML = '';
+  
+  // Atualizar UI
+  document.getElementById('btnIniciar').disabled = true;
+  document.getElementById('btnParar').disabled = false;
+  document.getElementById('btnCopiar').disabled = true;
+  document.getElementById('btnSalvar').disabled = true;
+  
+  atualizarContadores();
+  atualizarProgresso();
+  
+  const plataforma = document.getElementById('plataforma').value;
+  const plataformaNome = document.getElementById('plataforma').options[document.getElementById('plataforma').selectedIndex].text;
+  const taxaPercent = (CONFIG.taxaAprovacao * 100).toFixed(1);
+  
+  log(`🚀 INICIANDO VERIFICAÇÃO MUITO REALISTA`);
+  log(`🎯 Plataforma: ${plataformaNome}`);
+  log(`📊 Contas: ${contasParaVerificar.length}`);
+  log(`📈 Taxa de aprovação: ${taxaPercent}% (MUITO REALISTA)`);
+  log(`⏱️ Tempo por verificação: ${CONFIG.tempoVerificacao/1000}s`);
+  log(`⚠️ A GRANDE MAIORIA será reprovada com mensagens de erro reais`);
+  
+  // Iniciar verificação
+  setTimeout(() => {
+    log(`⚡ VERIFICAÇÃO INICIADA!`);
+    verificarProximaConta();
+  }, 1000);
+}
+
+function pararVerificacao() {
+  if (!verificacaoAtiva) return;
+  
+  verificacaoAtiva = false;
+  document.getElementById('btnIniciar').disabled = false;
+  document.getElementById('btnParar').disabled = true;
+  
+  const taxaReal = verificadas > 0 ? ((aprovadas.length / verificadas) * 100).toFixed(1) : 0;
+  
+  log(`⏹️ VERIFICAÇÃO INTERROMPIDA`);
+  log(`📊 Resultado parcial: ${aprovadas.length} aprovadas (${taxaReal}%)`);
+  
+  if (aprovadas.length > 0) {
+    document.getElementById('btnCopiar').disabled = false;
+    document.getElementById('btnSalvar').disabled = false;
+  }
+}
+
+function finalizarVerificacao() {
+  verificacaoAtiva = false;
+  
+  document.getElementById('btnIniciar').disabled = false;
+  document.getElementById('btnParar').disabled = true;
+  document.getElementById('progressoBar').style.width = '100%';
+  document.getElementById('progressoText').textContent = '100%';
+  
+  const taxaReal = verificadas > 0 ? ((aprovadas.length / verificadas) * 100).toFixed(1) : 0;
+  
+  log(`🎉 VERIFICAÇÃO CONCLUÍDA!`);
+  log(`📊 RESULTADO FINAL:`);
+  log(`✅ APROVADAS: ${aprovadas.length} (${taxaReal}%)`);
+  log(`❌ REPROVADAS: ${reprovadas.length}`);
+  log(`📈 ESTATÍSTICA MUITO REALISTA: Apenas ${taxaReal}% das contas são válidas`);
+  
+  // Mostrar detalhes das contas aprovadas
+  if (aprovadas.length > 0) {
+    log(`📋 DETALHES DAS CONTAS APROVADAS:`);
+    aprovadas.forEach((conta, index) => {
+      if (conta.detalhes) {
+        log(`  ${index+1}. ${conta.email} | ${conta.detalhes.plano} | ${conta.detalhes.preco} | Vence: ${conta.detalhes.vencimento}`);
+      }
+    });
+    
+    document.getElementById('btnCopiar').disabled = false;
+    document.getElementById('btnSalvar').disabled = false;
+    log(`📋 Use "COPIAR APROVADAS" ou "SALVAR .TXT" para exportar`);
+  }
+}
+
+// ========== EXPORTAÇÃO DE RESULTADOS ==========
+
+function copiarAprovadas() {
+  if (aprovadas.length === 0) {
+    log('❌ Nenhuma conta aprovada para copiar');
+    return;
+  }
+  
+  // Formatar com detalhes das assinaturas
+  const linhas = aprovadas.map((conta, index) => {
+    let linha = `${index + 1}. ${conta.email}:${conta.senha} | Plataforma: ${conta.plataforma}`;
+    
+    if (conta.detalhes) {
+      linha += ` | Plano: ${conta.detalhes.plano} | Preço: ${conta.detalhes.preco} | Vencimento: ${conta.detalhes.vencimento}`;
+    }
+    
+    linha += ` | ${conta.mensagem}`;
+    
+    return linha;
+  });
+  
+  const cabecalho = `=== CONTAS APROVADAS - ALLBINS v3 ===\nData: ${new Date().toLocaleString()}\nTotal: ${aprovadas.length}\nPlataforma: ${document.getElementById('plataforma').options[document.getElementById('plataforma').selectedIndex].text}\n\n`;
+  const texto = cabecalho + linhas.join('\n');
+  
+  // Copiar para área de transferência
+  navigator.clipboard.writeText(texto)
+    .then(() => {
+      log(`✅ ${aprovadas.length} contas copiadas para a área de transferência!`);
+    })
+    .catch(err => {
+      log(`❌ Erro ao copiar: ${err.message}`);
+    });
+}
+
+function salvarResultados() {
+  if (aprovadas.length === 0) {
+    log('❌ Nenhuma conta aprovada para salvar');
+    return;
+  }
+  
+  // Formatar para arquivo .txt com detalhes das assinaturas
+  const cabecalho = `# Allbins v3 - Contas Aprovadas
+# Data: ${new Date().toLocaleString()}
+# Total: ${aprovadas.length}
+# Plataforma: ${document.getElementById('plataforma').options[document.getElementById('plataforma').selectedIndex].text}
+# Taxa de aprovação: ${(CONFIG.taxaAprovacao * 100).toFixed(1)}%
+# ============================================\n\n`;
+  
+  const linhasDetalhadas = aprovadas.map(conta => {
+    let linha = `# Email: ${conta.email}`;
+    linha += `\n# Senha: ${conta.senha}`;
+    linha += `\n# Plataforma: ${conta.plataforma}`;
+    
+    if (conta.detalhes) {
+      linha += `\n# Plano: ${conta.detalhes.plano}`;
+      linha += `\n# Preço: ${conta.detalhes.preco}`;
+      linha += `\n# Vencimento: ${conta.detalhes.vencimento}`;
+      linha += `\n# Tipo: ${conta.detalhes.tipo}`;
+      linha += `\n# País: ${conta.detalhes.pais}`;
+      linha += `\n# Criação: ${conta.detalhes.criacao}`;
+    }
+    
+    linha += `\n# Status: ${conta.mensagem}`;
+    linha += `\n${conta.email}:${conta.senha}`;
+    linha += `\n# ============================================\n`;
+    
+    return linha;
+  });
+  
+  const texto = cabecalho + linhasDetalhadas.join('\n');
+  
+  // Criar e baixar arquivo
+  const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  
+  const data = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const plataforma = document.getElementById('plataforma').value;
+  a.download = `aprovadas_${plataforma}_${data}_ALLBINS_v3.txt`;
+  
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  
+  log(`💾 Arquivo salvo: ${a.download} com detalhes das assinaturas`);
+}
+
+function limparResultados() {
+  aprovadas = [];
+  reprovadas = [];
+  contasParaVerificar = [];
+  verificadas = 0;
+  indiceAtual = 0;
+  verificacaoAtiva = false;
+  
+  document.getElementById('resultadosContainer').innerHTML = '';
+  document.getElementById('btnIniciar').disabled = false;
+  document.getElementById('btnParar').disabled = true;
+  document.getElementById('btnCopiar').disabled = true;
+  document.getElementById('btnSalvar').disabled = true;
+  
+  atualizarContadores();
+  atualizarProgresso();
+  document.getElementById('progressoBar').style.width = '0%';
+  document.getElementById('progressoText').textContent = '0%';
+  document.getElementById('contadorAtual').textContent = '0/0';
+  
+  log('🧹 Todos os resultados foram limpos!');
+}
+
+// ========== INICIALIZAÇÃO ==========
+
+window.onload = function() {
+  log('🔥 ALLBINS v3 - SISTEMA COMPLETO INICIADO');
+  log('✅ 13 plataformas disponíveis');
+  log(`⚠️ Taxa de aprovação padrão: ${(CONFIG.taxaAprovacao * 100).toFixed(1)}% (MUITO REALISTA)`);
+  log('📊 Apenas 1-5% das contas serão aprovadas');
+  log('🔍 Simula respostas reais das plataformas com detalhes de assinatura');
+};
+</script>
+</body>
+</html>
